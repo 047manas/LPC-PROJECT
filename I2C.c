@@ -37,7 +37,7 @@ uint8_t I2C_start(void)
 
     // check is start condition transmitted
 
-    if(I2C0->I2STAT == start_sent || I2C0->I2SAT == rep_start_sent)
+    if(I2C0->I2STAT == start_sent || I2C0->I2STAT == rep_start_sent)
     {
 
         start_status = 1;
@@ -85,4 +85,26 @@ uint8_t I2C_write(uint8_t input_data)
 
     return I2C0->I2STAT; 
     
+}
+
+uint8_t I2C_read(uint8_t ack, uint8_t* data)
+{
+
+    if(ack == 1)
+    {
+        I2C0->I2CONSET = AA;
+    }
+    else
+    {
+        I2C0->I2CONCLR = AA;
+    }
+
+    I2C0->I2CONCLR = I2C0_INTR;
+
+    while((I2C0->I2CONSET & I2C0_INTR) == 0);
+
+    *data = I2C0->I2DAT;
+
+    return I2C0->I2STAT;
+
 }
