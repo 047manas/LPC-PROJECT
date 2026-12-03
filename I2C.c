@@ -90,7 +90,7 @@ uint8_t I2C_write(uint8_t input_data)
 uint8_t I2C_read(uint8_t ack, uint8_t* data)
 {
 
-    if(ack == 1)
+    if(ack == 1) // setting ack flag base on the user input
     {
         I2C0->I2CONSET = AA;
     }
@@ -99,12 +99,60 @@ uint8_t I2C_read(uint8_t ack, uint8_t* data)
         I2C0->I2CONCLR = AA;
     }
 
-    I2C0->I2CONCLR = I2C0_INTR;
+    I2C0->I2CONCLR = I2C0_INTR; // clearing interupt flag to set AA 
 
-    while((I2C0->I2CONSET & I2C0_INTR) == 0);
+    while((I2C0->I2CONSET & I2C0_INTR) == 0); // waiting to interupt set 
 
-    *data = I2C0->I2DAT;
+    *data = I2C0->I2DAT; // reading data passed in DAT register
 
-    return I2C0->I2STAT;
+    return I2C0->I2STAT; //returning status of operation 
 
+}
+
+uint8_t I2C_read_reg(uint8_t device_ID, uint8_t register_address, uint8_t* output_byte)
+{
+    uint8_t read_status = 0;
+    if(I2C_start() == 0)
+    {
+        I2C_stop();
+        return read_status;
+    }
+    
+    if(I2C_write(device_ID << 1) != address_write_sent)
+    {
+        I2C_stop();
+        return read_status;
+    }
+
+    if(I2C_write(register_address) != data_sent)
+    {
+        I2C_stop();
+        return read_status;
+    }
+
+    if(I2C_start() == 0)
+    {
+        I2C_stop();
+        return read_status;
+    }
+
+    if(I2C_write(((device_ID << 1) | 1)) != address_read_sent)
+    {
+        I2C_stop();
+        return read_status;
+    }
+    
+    if(I2C_read(0, output_byte) == data_read_NACK)
+    {
+        I2C_stop();
+        read_status = 1;
+    }
+    else
+    {
+        I2C_stop();
+        return read_status;
+    }
+
+
+    return read_status;
 }
